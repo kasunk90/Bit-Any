@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Bitcoin AI Analyst</title>
+<meta name="description" content="Live Bitcoin price, AI technical analysis and market reasoning.">
+
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0B0E14">
+<meta name="background-color" content="#0B0E14">
+
+<!-- iOS home screen support -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="BTC Analyst">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+
+<link rel="icon" href="icon-192.png" type="image/png">
+
+<style>
+  html, body { margin:0; padding:0; background:#0B0E14; }
+  .btc-app { border-radius:0 !important; min-height:100vh; }
+</style>
+</head><body>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+
+<style>
+  :root{
+    --void:#0B0E14;
+    --panel:#12161F;
+    --panel2:#161B26;
+    --line:#232838;
+    --amber:#F7931A;
+    --amber-dim:#8a5a1f;
+    --green:#3FB950;
+    --red:#F85149;
+    --text:#E6E8EB;
+    --dim:#8892A0;
+    --dim2:#5B6472;
+  }
+  *{box-sizing:border-box;}
+  .btc-app{
+    background:var(--void);
+    color:var(--text);
+    font-family:'JetBrains Mono',monospace;
+    min-height:100vh;
+    padding:0 0 32px 0;
+    border-radius:12px;
+    overflow:hidden;
+  }
+  .disp{font-family:'Space Grotesk',sans-serif;}
+
+  /* Ticker */
+  .ticker-wrap{
+    border-bottom:1px solid var(--line);
+    background:var(--panel2);
+    overflow:hidden;
+    white-space:nowrap;
+    padding:9px 0;
+  }
+  .ticker-track{
+    display:inline-block;
+    white-space:nowrap;
+    animation:scroll 32s linear infinite;
+    font-size:12.5px;
+    letter-spacing:.02em;
+    color:var(--amber);
+  }
+  .ticker-track span{margin-right:48px; color:var(--dim);}
+  .ticker-track b{color:var(--amber); font-weight:500;}
+  @keyframes scroll{
+    0%{transform:translateX(0);}
+    100%{transform:translateX(-50%);}
+  }
+
+  .wrap{max-width:1160px; margin:0 auto; padding:28px 24px 0;}
+
+  .top-row{
+    display:flex; justify-content:space-between; align-items:flex-end;
+    flex-wrap:wrap; gap:16px; margin-bottom:22px;
+  }
+  .eyebrow{
+    font-size:11px; letter-spacing:.16em; color:var(--dim2); text-transform:uppercase; margin-bottom:6px;
+  }
+  .price-big{
+    font-family:'Space Grotesk',sans-serif; font-weight:700;
+    font-size:44px; line-height:1; color:var(--text); display:flex; align-items:baseline; gap:12px;
+  }
+  .price-big .chg{font-size:16px; font-family:'JetBrains Mono',monospace; font-weight:500;}
+  .up{color:var(--green);} .down{color:var(--red);}
+  .meta-line{color:var(--dim); font-size:12px; margin-top:6px;}
+  .status-pill{
+    font-size:11px; color:var(--dim); border:1px solid var(--line); border-radius:20px;
+    padding:5px 12px; display:flex; align-items:center; gap:6px;
+  }
+  .dot{width:6px;height:6px;border-radius:50%;background:var(--green); animation:pulse 2s infinite;}
+  @keyframes pulse{0%,100%{opacity:1;}50%{opacity:.3;}}
+
+  .grid{display:grid; grid-template-columns:1.6fr 1fr; gap:16px; margin-bottom:16px;}
+  @media(max-width:820px){.grid{grid-template-columns:1fr;}}
+
+  .panel{
+    background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:18px 20px;
+  }
+  .panel h3{
+    font-family:'Space Grotesk',sans-serif; font-size:13px; font-weight:700; letter-spacing:.04em;
+    color:var(--dim); text-transform:uppercase; margin:0 0 14px 0;
+  }
+  .chart-box{height:260px;}
+
+  .ind-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px 18px;}
+  .ind-row{display:flex; justify-content:space-between; border-bottom:1px dashed var(--line); padding:7px 0; font-size:12.5px;}
+  .ind-row .label{color:var(--dim);}
+  .ind-row .val{color:var(--text); font-weight:500;}
+
+  .sentiment-bars{display:flex; flex-direction:column; gap:10px; margin-bottom:14px;}
+  .sb-row{display:flex; align-items:center; gap:10px; font-size:12px;}
+  .sb-label{width:74px; color:var(--dim);}
+  .sb-track{flex:1; height:8px; background:var(--panel2); border-radius:6px; overflow:hidden; border:1px solid var(--line);}
+  .sb-fill{height:100%; border-radius:6px;}
+  .sb-val{width:36px; text-align:right; color:var(--text);}
+
+  .fng-gauge{display:flex; align-items:center; gap:16px; margin-top:6px;}
+  .fng-num{font-family:'Space Grotesk',sans-serif; font-size:34px; font-weight:700;}
+  .fng-label{font-size:12px; color:var(--dim); text-transform:uppercase; letter-spacing:.05em;}
+
+  .reco-box{
+    border:1px solid var(--amber-dim); background:linear-gradient(180deg, rgba(247,147,26,.08), rgba(247,147,26,0));
+    border-radius:8px; padding:14px 16px; margin-top:14px; font-size:12.5px; line-height:1.6; color:var(--text);
+  }
+  .reco-box .tag{color:var(--amber); font-weight:700; font-family:'Space Grotesk',sans-serif; font-size:11px; letter-spacing:.08em; text-transform:uppercase; display:block; margin-bottom:6px;}
+
+  .chat-panel{margin-top:16px;}
+  .chat-log{
+    max-height:280px; overflow-y:auto; display:flex; flex-direction:column; gap:10px; margin-bottom:12px; padding-right:4px;
+  }
+  .msg{font-size:12.5px; line-height:1.55; padding:10px 12px; border-radius:8px; max-width:88%;}
+  .msg.user{align-self:flex-end; background:var(--amber-dim); color:#1a1206;}
+  .msg.ai{align-self:flex-start; background:var(--panel2); border:1px solid var(--line); color:var(--text); white-space:pre-wrap;}
+  .chat-input-row{display:flex; gap:8px;}
+  .chat-input-row input{
+    flex:1; background:var(--panel2); border:1px solid var(--line); border-radius:8px; color:var(--text);
+    padding:10px 12px; font-family:'JetBrains Mono',monospace; font-size:12.5px; outline:none;
+  }
+  .chat-input-row input:focus{border-color:var(--amber-dim);}
+  .chat-input-row button{
+    background:var(--amber); color:#1a1206; border:none; border-radius:8px; padding:0 18px;
+    font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:12.5px; cursor:pointer;
+  }
+  .chat-input-row button:disabled{opacity:.5; cursor:not-allowed;}
+
+  .foot-note{
+    text-align:center; color:var(--dim2); font-size:10.5px; margin-top:20px; letter-spacing:.02em;
+  }
+  .loading-txt{color:var(--dim); font-size:12px; padding:20px 0; text-align:center;}
+  .skel{color:var(--dim2);}
+</style>
+
+<div class="btc-app" id="app">
+  <div class="ticker-wrap">
+    <div class="ticker-track" id="tickerTrack">
+      <span>AI Analyst is warming up<b> · fetching live BTC data…</b></span>
+      <span>AI Analyst is warming up<b> · fetching live BTC data…</b></span>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <div class="top-row">
+      <div>
+        <div class="eyebrow">Bitcoin · BTC/USD</div>
+        <div class="price-big">
+          <span id="priceMain">$ —</span>
+          <span class="chg" id="priceChg">···</span>
+        </div>
+        <div class="meta-line" id="metaLine">Loading market data…</div>
+      </div>
+      <div class="status-pill"><span class="dot"></span><span id="statusText">syncing</span></div>
+    </div>
+
+    <div class="grid">
+      <div class="panel">
+        <h3>Price · 7 Day</h3>
+        <div class="chart-box"><canvas id="priceChart"></canvas></div>
+      </div>
+      <div class="panel">
+        <h3>Technical Readout</h3>
+        <div class="ind-grid" id="indGrid">
+          <div class="ind-row"><span class="label">RSI (14)</span><span class="val skel">—</span></div>
+          <div class="ind-row"><span class="label">SMA (14)</span><span class="val skel">—</span></div>
+          <div class="ind-row"><span class="label">EMA (12)</span><span class="val skel">—</span></div>
+          <div class="ind-row"><span class="label">EMA (26)</span><span class="val skel">—</span></div>
+          <div class="ind-row"><span class="label">MACD</span><span class="val skel">—</span></div>
+          <div class="ind-row"><span class="label">Signal</span><span class="val skel">—</span></div>
+          <div class="ind-row"><span class="label">Trend</span><span class="val skel">—</span></div>
+          <div class="ind-row"><span class="label">Volatility</span><span class="val skel">—</span></div>
+        </div>
+        <div class="fng-gauge">
+          <div>
+            <div class="fng-num" id="fngNum" style="color:var(--dim2)">—</div>
+            <div class="fng-label">Fear &amp; Greed</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid" style="grid-template-columns:1fr;">
+      <div class="panel">
+        <h3>AI Market Read</h3>
+        <div class="sentiment-bars" id="sentBars">
+          <div class="sb-row"><span class="sb-label">Bullish</span><div class="sb-track"><div class="sb-fill" style="width:0%;background:var(--green)"></div></div><span class="sb-val">—</span></div>
+          <div class="sb-row"><span class="sb-label">Bearish</span><div class="sb-track"><div class="sb-fill" style="width:0%;background:var(--red)"></div></div><span class="sb-val">—</span></div>
+          <div class="sb-row"><span class="sb-label">Sideways</span><div class="sb-track"><div class="sb-fill" style="width:0%;background:var(--dim2)"></div></div><span class="sb-val">—</span></div>
+        </div>
+        <div class="reco-box" id="recoBox">
+          <span class="tag">Reasoning</span>
+          <span id="recoText">AI analysis will appear here once live data and indicators are loaded…</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel chat-panel">
+      <h3>Ask the AI Analyst</h3>
+      <div class="chat-log" id="chatLog"></div>
+      <div class="chat-input-row">
+        <input id="chatInput" type="text" placeholder="e.g. Should I buy BTC right now?" />
+        <button id="chatBtn">Ask</button>
+      </div>
+    </div>
+
+    <div class="foot-note">Prototype · educational analysis only, not financial advice · indicators computed client-side from public CoinGecko data</div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const state = { prices: [], current: null, change24h: null, fng: null, indicators: null, sentiment: null };
+
+  function fmtUSD(n){
+    if(n==null) return '—';
+    return '$' + n.toLocaleString('en-US', {maximumFractionDigits: n < 10 ? 4 : 2});
+  }
+
+  // ---------- indicator math ----------
+  function sma(arr, period){
+    if(arr.length < period) return null;
+    const slice = arr.slice(-period);
+    return slice.reduce((a,b)=>a+b,0) / period;
+  }
+  function emaSeries(arr, period){
+    const k = 2/(period+1);
+    let emaArr = [arr[0]];
+    for(let i=1;i<arr.length;i++){
+      emaArr.push(arr[i]*k + emaArr[i-1]*(1-k));
+    }
+    return emaArr;
+  }
+  function rsi(arr, period){
+    if(arr.length < period+1) return null;
+    let gains=0, losses=0;
+    for(let i=arr.length-period;i<arr.length;i++){
+      const diff = arr[i]-arr[i-1];
+      if(diff>=0) gains+=diff; else losses-=diff;
+    }
+    const avgGain = gains/period, avgLoss = losses/period;
+    if(avgLoss===0) return 100;
+    const rs = avgGain/avgLoss;
+    return 100 - (100/(1+rs));
+  }
+  function stddev(arr){
+    const m = arr.reduce((a,b)=>a+b,0)/arr.length;
+    const v = arr.reduce((a,b)=>a+(b-m)*(b-m),0)/arr.length;
+    return Math.sqrt(v);
+  }
+
+  function computeIndicators(prices){
+    const closes = prices.map(p=>p[1]);
+    const last = closes[closes.length-1];
+    const ema12s = emaSeries(closes, 12);
+    const ema26s = emaSeries(closes, 26);
+    const ema12 = ema12s[ema12s.length-1];
+    const ema26 = ema26s[ema26s.length-1];
+    const macdSeries = ema12s.map((v,i)=> v - ema26s[i]);
+    const signalSeries = emaSeries(macdSeries, 9);
+    const macd = macdSeries[macdSeries.length-1];
+    const signal = signalSeries[signalSeries.length-1];
+    const rsi14 = rsi(closes, 14);
+    const sma14 = sma(closes, 14);
+    const recentRets = [];
+    for(let i=closes.length-30;i<closes.length;i++){
+      if(i>0) recentRets.push((closes[i]-closes[i-1])/closes[i-1]);
+    }
+    const vol = stddev(recentRets)*100;
+    const trend = last > sma14 && ema12 > ema26 ? 'Uptrend' : (last < sma14 && ema12 < ema26 ? 'Downtrend' : 'Choppy/Range');
+
+    return { last, ema12, ema26, macd, signal, rsi14, sma14, vol, trend };
+  }
+
+  function computeSentiment(ind, fng){
+    let bull = 50;
+    if(ind.rsi14 != null){
+      if(ind.rsi14 > 55) bull += (ind.rsi14-55)*0.9;
+      if(ind.rsi14 < 45) bull -= (45-ind.rsi14)*0.9;
+    }
+    if(ind.macd > ind.signal) bull += 8; else bull -= 8;
+    if(ind.last > ind.sma14) bull += 6; else bull -= 6;
+    if(fng != null) bull += (fng-50)*0.25;
+    bull = Math.max(5, Math.min(95, bull));
+    let bear = Math.max(5, 100 - bull - 10);
+    let side = Math.max(5, 100 - bull - bear);
+    const total = bull+bear+side;
+    bull = Math.round(bull/total*100);
+    bear = Math.round(bear/total*100);
+    side = 100-bull-bear;
+    return {bull, bear, side};
+  }
+
+  // ---------- rendering ----------
+  let chartInstance = null;
+  function renderChart(prices){
+    const ctx = document.getElementById('priceChart').getContext('2d');
+    const labels = prices.map(p => new Date(p[0]).toLocaleDateString('en-US',{month:'short', day:'numeric'}));
+    const data = prices.map(p => p[1]);
+    if(chartInstance) chartInstance.destroy();
+    chartInstance = new Chart(ctx, {
+      type:'line',
+      data:{ labels, datasets:[{
+        data, borderColor:'#F7931A', borderWidth:2, pointRadius:0, tension:0.25,
+        fill:true, backgroundColor: (c)=>{
+          const g = c.chart.ctx.createLinearGradient(0,0,0,260);
+          g.addColorStop(0,'rgba(247,147,26,0.25)'); g.addColorStop(1,'rgba(247,147,26,0)');
+          return g;
+        }
+      }]},
+      options:{
+        responsive:true, maintainAspectRatio:false,
+        plugins:{legend:{display:false}, tooltip:{mode:'index', intersect:false}},
+        scales:{
+          x:{ ticks:{ color:'#5B6472', maxTicksLimit:7, font:{size:10} }, grid:{ color:'#1a1f2b' } },
+          y:{ ticks:{ color:'#5B6472', font:{size:10}, callback:(v)=>'$'+v.toLocaleString() }, grid:{ color:'#1a1f2b' } }
+        }
+      }
+    });
+  }
+
+  function renderIndicators(ind){
+    const rows = document.querySelectorAll('#indGrid .ind-row .val');
+    const vals = [
+      ind.rsi14.toFixed(1) + (ind.rsi14>70?' (Overbought)':ind.rsi14<30?' (Oversold)':''),
+      fmtUSD(ind.sma14),
+      fmtUSD(ind.ema12),
+      fmtUSD(ind.ema26),
+      ind.macd.toFixed(2),
+      ind.signal.toFixed(2),
+      ind.trend,
+      ind.vol.toFixed(2)+'%'
+    ];
+    rows.forEach((el,i)=>{ el.textContent = vals[i]; el.classList.remove('skel'); });
+  }
+
+  function renderSentiment(s){
+    const bars = document.querySelectorAll('#sentBars .sb-row');
+    const data = [s.bull, s.bear, s.side];
+    bars.forEach((row,i)=>{
+      row.querySelector('.sb-fill').style.width = data[i]+'%';
+      row.querySelector('.sb-val').textContent = data[i]+'%';
+    });
+  }
+
+  function renderFng(v, label){
+    const el = document.getElementById('fngNum');
+    el.textContent = v==null? '—' : v;
+    el.style.color = v>=55?'var(--green)': v<=45?'var(--red)':'var(--amber)';
+    document.querySelector('.fng-label').textContent = label ? ('Fear & Greed · '+label) : 'Fear & Greed';
+  }
+
+  // ---------- Claude API reasoning ----------
+  async function callClaude(messages, system){
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        model:'claude-sonnet-4-6',
+        max_tokens:1000,
+        system: system,
+        messages: messages
+      })
+    });
+    const data = await res.json();
+    const text = (data.content||[]).map(b=>b.text||'').join('\n').trim();
+    return text;
+  }
+
+  async function generateReasoning(ind, sent, fng){
+    const sys = `You are a crypto market analyst AI embedded in a Bitcoin dashboard. You are given computed technical indicators and a fear/greed score. Respond with STRICT JSON only, no markdown fences, no preamble, matching exactly this shape:
+{"ticker":"one short punchy line under 18 words summarizing the current read, for a scrolling ticker","recommendation":"2-3 sentence plain-English recommendation combining technicals and risk, always include a caution that this is not financial advice and markets are uncertain"}`;
+    const userMsg = `Current price: $${ind.last.toFixed(2)}
+RSI(14): ${ind.rsi14.toFixed(1)}
+SMA(14): $${ind.sma14.toFixed(2)}
+EMA(12): $${ind.ema12.toFixed(2)}
+EMA(26): $${ind.ema26.toFixed(2)}
+MACD: ${ind.macd.toFixed(2)} vs Signal: ${ind.signal.toFixed(2)}
+Trend: ${ind.trend}
+30-period volatility: ${ind.vol.toFixed(2)}%
+Fear & Greed Index: ${fng==null?'unavailable':fng}
+Sentiment split -> Bullish ${sent.bull}%, Bearish ${sent.bear}%, Sideways ${sent.side}%
+
+Give the JSON now.`;
+    try{
+      const text = await callClaude([{role:'user', content: userMsg}], sys);
+      const clean = text.replace(/```json|```/g,'').trim();
+      return JSON.parse(clean);
+    }catch(e){
+      return { ticker: 'AI reasoning unavailable right now — showing raw indicators only.', recommendation:'Could not reach the AI reasoning engine. The technical readout above is still live and computed directly from market data.' };
+    }
+  }
+
+  function setTicker(text){
+    const track = document.getElementById('tickerTrack');
+    track.innerHTML = `<span><b>${text}</b></span><span><b>${text}</b></span>`;
+  }
+
+  // ---------- data fetch ----------
+  async function loadMarketData(){
+    document.getElementById('statusText').textContent = 'syncing';
+    const [chartRes, priceRes, fngRes] = await Promise.all([
+      fetch('https://api.coingecko.com/api/v3/coin/bitcoin/market_chart?vs_currency=usd&days=7&interval=hourly').then(r=>r.json()),
+      fetch('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd&include_24hr_change=true&include_market_cap=true&include_24hr_vol=true').then(r=>r.json()),
+      fetch('https://api.alternative.me/fng/?limit=1&format=json').then(r=>r.json()).catch(()=>null)
+    ]);
+
+    const prices = chartRes.prices;
+    state.prices = prices;
+    state.current = priceRes.bitcoin.usd;
+    state.change24h = priceRes.bitcoin.usd_24h_change;
+    state.mcap = priceRes.bitcoin.usd_market_cap;
+    state.vol24 = priceRes.bitcoin.usd_24h_vol;
+    if(fngRes && fngRes.data && fngRes.data[0]){
+      state.fng = parseInt(fngRes.data[0].value);
+      state.fngLabel = fngRes.data[0].value_classification;
+    }
+
+    document.getElementById('priceMain').textContent = fmtUSD(state.current);
+    const chgEl = document.getElementById('priceChg');
+    const chg = state.change24h;
+    chgEl.textContent = (chg>=0?'+':'') + chg.toFixed(2) + '% (24h)';
+    chgEl.className = 'chg ' + (chg>=0?'up':'down');
+    document.getElementById('metaLine').textContent =
+      `Mkt Cap ${ (state.mcap/1e9).toFixed(1) }B · 24h Vol ${ (state.vol24/1e9).toFixed(1) }B · Updated ${new Date().toLocaleTimeString()}`;
+
+    renderChart(prices);
+    renderFng(state.fng, state.fngLabel);
+
+    const ind = computeIndicators(prices);
+    state.indicators = ind;
+    renderIndicators(ind);
+
+    const sent = computeSentiment(ind, state.fng);
+    state.sentiment = sent;
+    renderSentiment(sent);
+
+    document.getElementById('statusText').textContent = 'live';
+
+    const reasoning = await generateReasoning(ind, sent, state.fng);
+    setTicker(reasoning.ticker);
+    document.getElementById('recoText').textContent = reasoning.recommendation;
+  }
+
+  // ---------- chat ----------
+  const chatLog = document.getElementById('chatLog');
+  const chatInput = document.getElementById('chatInput');
+  const chatBtn = document.getElementById('chatBtn');
+  let chatHistory = [];
+
+  function addMsg(role, text){
+    const div = document.createElement('div');
+    div.className = 'msg ' + (role==='user'?'user':'ai');
+    div.textContent = text;
+    chatLog.appendChild(div);
+    chatLog.scrollTop = chatLog.scrollHeight;
+  }
+
+  async function sendChat(){
+    const q = chatInput.value.trim();
+    if(!q) return;
+    addMsg('user', q);
+    chatHistory.push({role:'user', content:q});
+    chatInput.value = '';
+    chatBtn.disabled = true;
+    addMsg('ai', 'Thinking…');
+    const thinkingEl = chatLog.lastChild;
+
+    const ind = state.indicators, sent = state.sentiment;
+    const sys = `You are the AI Analyst inside a Bitcoin dashboard. Answer the user's question about Bitcoin using the live data below. Be concise (under 120 words), specific, and always note this is not financial advice.
+Live data:
+Price: $${ind ? ind.last.toFixed(2) : state.current}
+RSI(14): ${ind?ind.rsi14.toFixed(1):'n/a'}
+Trend: ${ind?ind.trend:'n/a'}
+MACD vs Signal: ${ind? ind.macd.toFixed(2)+' vs '+ind.signal.toFixed(2):'n/a'}
+Fear & Greed: ${state.fng ?? 'n/a'}
+Sentiment split: Bullish ${sent?sent.bull:'?'}% / Bearish ${sent?sent.bear:'?'}% / Sideways ${sent?sent.side:'?'}%`;
+
+    try{
+      const reply = await callClaude(chatHistory, sys);
+      thinkingEl.textContent = reply;
+      chatHistory.push({role:'assistant', content: reply});
+    }catch(e){
+      thinkingEl.textContent = 'Could not reach the AI engine — please try again.';
+    }
+    chatBtn.disabled = false;
+  }
+  chatBtn.addEventListener('click', sendChat);
+  chatInput.addEventListener('keydown', (e)=>{ if(e.key==='Enter') sendChat(); });
+
+  // ---------- init ----------
+  loadMarketData().catch(err=>{
+    document.getElementById('statusText').textContent = 'error';
+    document.getElementById('metaLine').textContent = 'Could not load market data: ' + err.message;
+  });
+  setInterval(()=>{ loadMarketData().catch(()=>{}); }, 60000);
+})();
+</script>
+
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    });
+  }
+</script>
+</body>
+</html>
